@@ -13,5 +13,5 @@ export class RegisterDto {
   email: string
 
   @IsString()
-  password?: string
+  password?: string | undefined
 }

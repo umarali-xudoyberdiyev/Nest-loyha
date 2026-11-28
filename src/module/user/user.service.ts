@@ -6,12 +6,7 @@ export class UserService {
   constructor(private readonly prisma: DatabaseService) { }
 
   getAllUsers() {
-    const data = this.prisma.user.findMany({
-      select: {
-        name: true,
-        password: true,
-      }
-    })
+    const data = this.prisma.user.findMany({})
     return data
   }
 }
