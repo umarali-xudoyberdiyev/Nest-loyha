@@ -26,10 +26,7 @@
     "@nestjs/core": "^12.0.1",
     "@nestjs/platform-express": "^12.0.1",
     "@prisma/client": "^6.19.3",
-<<<<<<< HEAD
     "@types/bcrypt": "^6.0.0",
-=======
->>>>>>> dd737c724adc9d79a017ee50c78b9406ba287038
     "bcrypt": "^6.0.0",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.15.1",

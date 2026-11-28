@@ -1,0 +1,146 @@
+user.controller.ts ni qayta yozdim. Endi u src/common dagi 4 ta faylni ham, UserRole ni ham import qilmaydi, shuning uchun o'sha qizil chiziqlar yo'qoladi. Faqat ./dto/... va ./user.service.js ga tayanadi.
+
+Nimalar olib tashlandi:
+
+@UseGuards, @Roles va @CurrentUser olib tashlandi.
+GET /user/me olib tashlandi, chunki u token orqali kirgan foydalanuvchini bilishni talab qiladi.
+
+Endpointlar: GET /user, POST /user, GET /user/:id, GET /user/:id/history, PATCH /user/:id, DELETE /user/:id.
+
+Himoya yo'q, ya'ni hamma bu endpointlarni chaqira oladi, shu jumladan o'chirish va yaratishni. Loyihani internetga chiqarishdan oldin login tekshiruvini qo'shish kerak.
+
+Agar src/common papkasini yaratgan bo'lsangiz va ichiga o'sha 4 ta fayl hali qo'yilmagan bo'lsa, ularni o'chirib tashlashingiz mumkin, endi kerak emas. UserRole ostidagi chiziq esa UserRole hozir create_user.dto.ts va update_user.dto.ts dan ishlatilmaydi, CreateUserDto da role uchun ishlatiladi. U uchun npx prisma generate baribir kerak bo'ladi.
+
+User.controller
+Code
+·TS
+
+menga tushuntiribber harbir qatorini
+
+Controllerning har bir qatorini tushuntiraman. Kod ichidagi // izohlar shu qatorning vazifasini bildiradi.
+
+1. Importlar
+ts
+import {
+  Body,           // so'rovning tanasini (JSON) olish uchun dekorator
+  Controller,     // klassni controller qiladigan dekorator
+  Delete,         // DELETE so'rovi uchun
+  Get,            // GET so'rovi uchun
+  Param,          // URL dagi o'zgaruvchini (:id) olish uchun
+  ParseIntPipe,   // matnni songa aylantiradi ("5" → 5)
+  Patch,          // PATCH so'rovi uchun
+  Post,           // POST so'rovi uchun
+} from '@nestjs/common';
+
+Bular NestJS ning tayyor vositalari. Faqat ishlatilganlari import qilinadi.
+
+ts
+import { CreateUserDto } from './dto/create_user.dto.js';
+import { UpdateUserDto } from './dto/update_user.dto.js';
+import { UserService } from './user.service.js';
+CreateUserDto: yangi foydalanuvchi yaratishda kelishi kerak bo'lgan ma'lumot qoliplari.
+UpdateUserDto: yangilashda kelishi mumkin bo'lgan ma'lumot (email, password).
+UserService: asosiy ishni (bazaga yozish, o'qish) bajaradigan klass.
+Oxiridagi .js shu sababdan yoziladi: sizda package.json da "type": "module" bor, ESM da import yo'lida kengaytma yozilishi shart.
+2. Klass e'loni
+ts
+@Controller('user')
+
+Bu klass /user manzilidagi so'rovlarni qabul qiladi. Ichidagi hamma yo'l shu manzilga qo'shiladi, masalan @Get(':id') aslida /user/:id bo'ladi.
+
+ts
+export class UserController {
+
+Klassni e'lon qilyapti. export boshqa fayl (user.module.ts) uni ko'ra olishi uchun kerak.
+
+ts
+  constructor(private readonly service: UserService) {}
+
+Bu eng muhim qator: dependency injection. NestJS o'zi UserService obyektini yaratib, shu yerga beradi. Siz new UserService() deb yozmaysiz.
+
+private: faqat shu klass ichida ishlatiladi.
+readonly: keyin o'zgartirib bo'lmaydi.
+Shu sababdan metodlar ichida this.service deb ishlatasiz.
+3. Hamma foydalanuvchilarni olish
+ts
+  @Get()
+
+GET /user so'rovi shu metodga keladi.
+
+ts
+  getAll() {
+    return this.service.getAllUsers();
+  }
+
+Servisdan hamma foydalanuvchilar ro'yxatini so'raydi va natijani qaytaradi. Nest uni avtomatik JSON ga aylantirib mijozga yuboradi.
+
+4. Yangi foydalanuvchi yaratish
+ts
+  @Post()
+
+POST /user so'rovi.
+
+ts
+  create(@Body() dto: CreateUserDto) {
+    return this.service.create(dto);
+  }
+@Body() so'rov tanasidagi JSON ni oladi, masalan { "name": "Ali", "email": "a@b.com", ... }.
+dto: CreateUserDto bu JSON ni CreateUserDto qoliplariga solib tekshiradi (main.ts dagi ValidationPipe shuni bajaradi). Email noto'g'ri bo'lsa yoki age son bo'lmasa, 400 xatosi qaytadi va metod ishga tushmaydi.
+Tekshiruvdan o'tgan ma'lumot servisga beriladi.
+5. Bitta foydalanuvchini olish
+ts
+  @Get(':id')
+
+GET /user/5 kabi so'rov. :id o'zgaruvchan qism, ya'ni 5 o'rniga istalgan qiymat kelishi mumkin.
+
+ts
+  getOne(@Param('id', ParseIntPipe) id: number) {
+    return this.service.getOne(id);
+  }
+@Param('id') URL dagi :id qiymatini oladi. URL dan keladigan hamma narsa matn bo'ladi ("5").
+ParseIntPipe uni songa aylantiradi (5). Agar /user/abc yozilsa, 400 xatosi qaytadi, servisgacha bormaydi.
+Prisma da id Int, shuning uchun son kerak.
+6. Foydalanuvchining o'yin tarixi
+ts
+  @Get(':id/history')
+  getHistory(@Param('id', ParseIntPipe) id: number) {
+    return this.service.getWithHistory(id);
+  }
+
+GET /user/5/history. Xuddi oldingidek, lekin servisning boshqa metodini chaqiradi: foydalanuvchi bilan birga uning gameHistory yozuvlarini ham qaytaradi.
+
+7. Yangilash
+ts
+  @Patch(':id')
+  update(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdateUserDto) {
+    return this.service.update(id, dto);
+  }
+
+PATCH /user/5 va tanasida { "email": "yangi@mail.com" }.
+
+id URL dan, ma'lumot tanadan olinadi, ikkalasi servisga beriladi.
+UpdateUserDto da faqat email va password bor, ikkalasi ixtiyoriy. Boshqa maydon (masalan name) yuborilsa, whitelist: true uni olib tashlaydi.
+PATCH qisman yangilash demak: faqat yuborilgan maydon o'zgaradi. PUT esa butun obyektni almashtiradi.
+8. O'chirish
+ts
+  @Delete(':id')
+  remove(@Param('id', ParseIntPipe) id: number) {
+    return this.service.remove(id);
+  }
+
+DELETE /user/5. Servis avval foydalanuvchi borligini tekshiradi, keyin o'chiradi va { success: true, message: "O'chirildi" } qaytaradi.
+
+So'rov qanday yo'l bosib o'tadi
+Mijoz: GET /user/5
+   ↓
+UserController.getOne()   ← URL ni qabul qiladi, "5" ni 5 ga aylantiradi
+   ↓
+UserService.getOne(5)     ← Prisma orqali bazadan qidiradi
+   ↓
+Baza (PostgreSQL)
+   ↓
+Javob JSON ko'rinishida mijozga qaytadi
+
+Controller faqat so'rovni qabul qilish va javob qaytarish bilan shug'ullanadi. Asosiy mantiq (tekshirish, bazaga yozish, parolni hash qilish) servisda turadi. Shu bo'linish kodni tartibli saqlaydi.
+
+Xohlasangiz, xuddi shunday user.service.ts ni ham qator-qator tushuntirib beraman.
