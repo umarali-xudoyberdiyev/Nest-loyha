@@ -9,20 +9,23 @@ import { RegisterDto } from './dto/regiseter.dto.js';
 
 @Injectable()
 export class AuthService {
-  constructor(private readonly prisma: DatabaseService, private readonly jwt: JwtService) { }
+  constructor(
+    private readonly prisma: DatabaseService,
+    private readonly jwt: JwtService
+  ) { }
 
   async login(data: LoginDto) {
 
     const { email, password } = data
 
     const user = await this.prisma.user.findUnique({ where: { email } })
-    if (!user) throw new NotFoundException("Oldin royhatdan o'tish kerak")
+    if (!user) throw new NotFoundException("O'ldin royhatdan o'tish kerak chuchvara !")
 
     if (user.password) {
       const isValid = await bcrypt.compare(password, user.password)
 
       if (!isValid)
-        throw new NotFoundException("Oldin royhatdan o'tish kerak")
+        throw new NotFoundException("O'ldin royhatdan o'tish kerak chuchvara !")
 
       const data: JwtPayload = {
         id: user.id,
@@ -31,23 +34,24 @@ export class AuthService {
       }
 
       const token = this.jwt.generateToken(data)
+      console.log(token)
 
       return { user, token }
     } else {
-      throw new NotFoundException('Google hali ulanmadi')
+      throw new NotFoundException('Google hali ulanmadi !?')
     }
-
   }
+
 
   async register(payload: RegisterDto) {
 
     const { email, name, age, password } = payload
 
     const user = await this.prisma.user.findUnique({ where: { email } })
-    if (user) throw new ConflictException("Bunday foydalanuvchi mavjud")
+    if (user) throw new ConflictException("Chuchvara")
 
     if (!password)
-      throw new NotFoundException("Parolni yubor")
+      throw new NotFoundException("parolni yubor !")
 
     let hash = await bcrypt.hash(password, 10)
 
@@ -55,6 +59,6 @@ export class AuthService {
       data: { name, age, email, password: hash }
     })
 
-    return { success: true, message: "Yaratildi" }
+    return { success: true, message: "Yaratildi !?" }
   }
 }
