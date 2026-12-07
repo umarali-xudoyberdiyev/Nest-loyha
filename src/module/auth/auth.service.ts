@@ -42,7 +42,6 @@ export class AuthService {
     }
   }
 
-
   async register(payload: RegisterDto) {
 
     const { email, name, age, password } = payload
@@ -55,10 +54,20 @@ export class AuthService {
 
     let hash = await bcrypt.hash(password, 10)
 
-    await this.prisma.user.create({
+    const newUser = await this.prisma.user.create({
       data: { name, age, email, password: hash }
     })
 
-    return { success: true, message: "Yaratildi !?" }
+    const data: JwtPayload = {
+      id: newUser.id,
+      name: newUser.name,
+      role: newUser.role as UserRole
+    }
+
+    const token = this.jwt.generateToken(data)
+
+    return { success: true, message: "Yaratildi !?", user: newUser, token }
   }
 }
+
+
